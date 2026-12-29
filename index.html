@@ -1,4 +1,4 @@
-html_content = """<!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="en">
 <head>
     <meta charset="UTF-8">
@@ -38,34 +38,14 @@ html_content = """<!DOCTYPE html>
             border-bottom: 2px solid #e2e8f0;
             padding-bottom: 15px;
             margin-bottom: 20px;
-            flex-wrap: wrap;
-            gap: 12px;
         }
         h1 { margin: 0; font-size: 1.6rem; color: #0f172a; }
-        .header-right {
-            display: flex;
-            align-items: center;
-            gap: 16px;
-            flex-wrap: wrap;
-        }
         .stats-bar {
             display: flex;
             gap: 20px;
             font-weight: bold;
-            font-size: 1.05rem;
+            font-size: 1.1rem;
         }
-        .btn-secondary {
-            background: #e2e8f0;
-            color: #0f172a;
-            padding: 8px 14px;
-            font-size: 0.9rem;
-        }
-        .btn-secondary:hover { background: #cbd5e1; }
-        .btn-success {
-            background: #16a34a;
-            color: #ffffff;
-        }
-        .btn-success:hover { background: #15803d; }
         .pillars {
             display: grid;
             grid-template-columns: repeat(3, 1fr);
@@ -100,11 +80,6 @@ html_content = """<!DOCTYPE html>
             grid-template-columns: repeat(2, 1fr);
             gap: 15px;
             margin-bottom: 20px;
-        }
-        @media (max-width: 650px) {
-            .pillars, .policies-grid {
-                grid-template-columns: 1fr;
-            }
         }
         .policy-card {
             border: 2px solid #cbd5e1;
@@ -151,9 +126,7 @@ html_content = """<!DOCTYPE html>
             font-weight: bold;
             border-radius: 6px;
             cursor: pointer;
-            transition: background 0.2s;
         }
-        button:hover { background: #1e293b; }
         button:disabled { background: #94a3b8; cursor: not-allowed; }
         .log-box {
             margin-top: 20px;
@@ -170,74 +143,13 @@ html_content = """<!DOCTYPE html>
             background: rgba(0,0,0,0.6);
             justify-content: center;
             align-items: center;
-            z-index: 100;
-            padding: 16px;
-            box-sizing: border-box;
         }
         .modal-content {
             background: white;
-            padding: 28px;
+            padding: 30px;
             border-radius: 12px;
-            max-width: 540px;
-            width: 100%;
+            max-width: 500px;
             text-align: center;
-            max-height: 90vh;
-            overflow-y: auto;
-        }
-        .leaderboard-modal-content {
-            max-width: 680px;
-        }
-        .name-input {
-            padding: 10px 12px;
-            width: 75%;
-            max-width: 300px;
-            border: 1px solid #cbd5e1;
-            border-radius: 6px;
-            font-size: 0.95rem;
-            margin-bottom: 10px;
-        }
-        .modal-actions {
-            display: flex;
-            gap: 10px;
-            justify-content: center;
-            flex-wrap: wrap;
-            margin-top: 14px;
-        }
-        .leaderboard-table {
-            width: 100%;
-            border-collapse: collapse;
-            margin: 16px 0;
-            font-size: 0.9rem;
-            text-align: left;
-        }
-        .leaderboard-table th, .leaderboard-table td {
-            padding: 10px 8px;
-            border-bottom: 1px solid #e2e8f0;
-        }
-        .leaderboard-table th {
-            background: #f8fafc;
-            color: #475569;
-            font-weight: 600;
-        }
-        .badge {
-            display: inline-block;
-            padding: 2px 8px;
-            border-radius: 12px;
-            font-size: 0.78rem;
-            font-weight: bold;
-        }
-        .badge-win {
-            background: #dcfce7;
-            color: #166534;
-        }
-        .badge-loss {
-            background: #fee2e2;
-            color: #991b1b;
-        }
-        .status-text {
-            font-size: 0.9rem;
-            margin: 8px 0 0 0;
-            min-height: 1.2em;
         }
     </style>
 </head>
@@ -249,12 +161,9 @@ html_content = """<!DOCTYPE html>
             <h1>🌱 EcoValley Simulation</h1>
             <small>Goal: Survive 50 years (10 turns) with all pillars above 50%.</small>
         </div>
-        <div class="header-right">
-            <div class="stats-bar">
-                <span id="year-display">Year: 2025 (Turn 1/10)</span>
-                <span id="budget-display" style="color: #16a34a;">Budget: $100M</span>
-            </div>
-            <button class="btn-secondary" onclick="openLeaderboard()">🏆 Leaderboard</button>
+        <div class="stats-bar">
+            <span id="year-display">Year: 2025 (Turn 1/10)</span>
+            <span id="budget-display" style="color: #16a34a;">Budget: $100M</span>
         </div>
     </header>
 
@@ -292,40 +201,12 @@ html_content = """<!DOCTYPE html>
     <div class="modal-content">
         <h2 id="end-title">Simulation Complete</h2>
         <p id="end-message"></p>
-        <div id="final-stats" style="margin: 18px 0; font-weight: bold;"></div>
-
-        <div style="margin: 18px 0; padding: 14px; background: #f8fafc; border-radius: 8px; border: 1px solid #e2e8f0;">
-            <input type="text" id="player-name" class="name-input" placeholder="Enter your name for the leaderboard" maxlength="40">
-            <br>
-            <button id="save-score-btn" class="btn-success" onclick="submitScore()">Save Score</button>
-            <p id="save-status" class="status-text"></p>
-        </div>
-
-        <div class="modal-actions">
-            <button class="btn-secondary" onclick="openLeaderboard()">🏆 View Leaderboard</button>
-            <button onclick="resetGame()">Play Again</button>
-        </div>
-    </div>
-</div>
-
-<!-- Leaderboard Modal -->
-<div class="modal" id="leaderboard-modal">
-    <div class="modal-content leaderboard-modal-content">
-        <h2 style="margin-top: 0;">🏆 EcoValley Top 10 Leaderboard</h2>
-        <div id="leaderboard-body">Loading leaderboard...</div>
-        <div class="modal-actions">
-            <button class="btn-secondary" onclick="loadLeaderboard()">↻ Refresh</button>
-            <button onclick="closeLeaderboard()">Close</button>
-        </div>
+        <div id="final-stats" style="margin: 20px 0; font-weight: bold;"></div>
+        <button onclick="location.reload()">Play Again</button>
     </div>
 </div>
 
 <script>
-    // =========================================================================
-    // REPLACE THIS URL WITH YOUR DEPLOYED GOOGLE APPS SCRIPT WEB APP URL (/exec)
-    // =========================================================================
-    const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbznc78olnP8c8IzxoBJWK5uEuANtMk7rv3M4NOGsQhrUA-K2Qrm0SymtP4DlDkBlCcU2w/exec";
-
     let turn = 1;
     const maxTurns = 10;
     let budget = 100;
@@ -333,10 +214,6 @@ html_content = """<!DOCTYPE html>
     let env = 60;
     let soc = 60;
     let selectedPolicies = [];
-    let policyHistory = [];
-    let lastGameWon = false;
-
-    const initialLog = "<strong>Mayor's Briefing:</strong> Welcome to EcoValley! Every 5 years, your town generates tax revenue based on its Economy score. Choose wisely—short-term profits often carry hidden environmental or social costs.";
 
     const policies = [
         { id: 1, name: "Build Coal Power Plant", cost: 20, econ: 15, env: -20, soc: 5, desc: "Cheap, reliable energy boosts industry, but heavy emissions degrade air quality." },
@@ -366,7 +243,7 @@ html_content = """<!DOCTYPE html>
             const card = document.createElement("div");
             card.className = `policy-card ${isSelected ? 'selected' : ''} ${(!canAfford && !isSelected) ? 'disabled' : ''}`;
             card.onclick = () => togglePolicy(p.id);
-
+            
             const costLabel = p.cost < 0 ? `+$${Math.abs(p.cost)}M (Income)` : `-$${p.cost}M`;
             card.innerHTML = `
                 <div class="policy-header">
@@ -416,7 +293,6 @@ html_content = """<!DOCTYPE html>
             econ += p.econ;
             env += p.env;
             soc += p.soc;
-            policyHistory.push(`T${turn}: ${p.name}`);
             logMessages.push(`Enacted <strong>${p.name}</strong>.`);
         });
 
@@ -487,149 +363,13 @@ html_content = """<!DOCTYPE html>
     }
 
     function endGame(isWin, message) {
-        lastGameWon = isWin;
         const modal = document.getElementById("end-modal");
         const title = document.getElementById("end-title");
         title.innerText = isWin ? "🏆 Sustainable Victory!" : "⚠️ Sustainability Collapse";
         title.style.color = isWin ? "#16a34a" : "#dc2626";
         document.getElementById("end-message").innerText = message;
         document.getElementById("final-stats").innerText = `Final Scores — Economy: ${econ}% | Environment: ${env}% | Social Equity: ${soc}% | Budget: $${budget}M`;
-        document.getElementById("save-score-btn").disabled = false;
-        document.getElementById("save-status").innerText = "";
         modal.style.display = "flex";
-    }
-
-    function resetGame() {
-        turn = 1;
-        budget = 100;
-        econ = 60;
-        env = 60;
-        soc = 60;
-        selectedPolicies = [];
-        policyHistory = [];
-        lastGameWon = false;
-        document.getElementById("end-modal").style.display = "none";
-        document.getElementById("event-log").innerHTML = initialLog;
-        updateUI();
-        renderPolicies();
-    }
-
-    function isScriptConfigured() {
-        return SCRIPT_URL && !SCRIPT_URL.includes("PASTE_YOUR_WEB_APP_URL_HERE");
-    }
-
-    async function submitScore() {
-        const btn = document.getElementById("save-score-btn");
-        const status = document.getElementById("save-status");
-        const playerName = document.getElementById("player-name").value.trim() || "Anonymous";
-
-        if (!isScriptConfigured()) {
-            status.innerText = "⚠️ Backend not connected yet. Paste your Apps Script Web App URL into SCRIPT_URL.";
-            status.style.color = "#d97706";
-            return;
-        }
-
-        btn.disabled = true;
-        status.innerText = "Saving results...";
-        status.style.color = "#475569";
-
-        const payload = {
-            playerName: playerName,
-            isWin: lastGameWon,
-            turnsSurvived: turn,
-            econ: econ,
-            env: env,
-            soc: soc,
-            budget: budget,
-            policyHistory: policyHistory
-        };
-
-        try {
-            const response = await fetch(SCRIPT_URL, {
-                method: "POST",
-                headers: { "Content-Type": "text/plain;charset=utf-8" },
-                body: JSON.stringify(payload)
-            });
-            const result = await response.json();
-            if (result.status === "success") {
-                status.innerText = "✅ Score saved to leaderboard!";
-                status.style.color = "#16a34a";
-            } else {
-                throw new Error(result.message || "Unknown error");
-            }
-        } catch (err) {
-            status.innerText = "❌ Could not save score. Check your Apps Script deployment and try again.";
-            status.style.color = "#dc2626";
-            btn.disabled = false;
-        }
-    }
-
-    function escapeHtml(text) {
-        const div = document.createElement("div");
-        div.textContent = text;
-        return div.innerHTML;
-    }
-
-    function openLeaderboard() {
-        document.getElementById("leaderboard-modal").style.display = "flex";
-        loadLeaderboard();
-    }
-
-    function closeLeaderboard() {
-        document.getElementById("leaderboard-modal").style.display = "none";
-    }
-
-    async function loadLeaderboard() {
-        const body = document.getElementById("leaderboard-body");
-
-        if (!isScriptConfigured()) {
-            body.innerHTML = `<p style="color: #d97706;">⚠️ Backend not connected yet. Replace <code>PASTE_YOUR_WEB_APP_URL_HERE</code> in the HTML file with your deployed Google Apps Script Web App URL.</p>`;
-            return;
-        }
-
-        body.innerHTML = `<p style="color: #475569;">Loading top scores...</p>`;
-
-        try {
-            const response = await fetch(SCRIPT_URL);
-            const records = await response.json();
-
-            if (!Array.isArray(records) || records.length === 0) {
-                body.innerHTML = `<p style="color: #64748b;">No scores recorded yet. Finish a simulation to claim the #1 spot!</p>`;
-                return;
-            }
-
-            let rowsHtml = records.map((r, idx) => {
-                const badgeClass = r.outcome === "Victory" ? "badge-win" : "badge-loss";
-                return `
-                    <tr>
-                        <td><strong>#${idx + 1}</strong></td>
-                        <td>${escapeHtml(String(r.playerName || "Anonymous"))}</td>
-                        <td><span class="badge ${badgeClass}">${escapeHtml(String(r.outcome))}</span></td>
-                        <td><strong>${r.avgScore}%</strong></td>
-                        <td>${r.econ}% / ${r.env}% / ${r.soc}%</td>
-                        <td>$${r.budget}M</td>
-                    </tr>
-                `;
-            }).join("");
-
-            body.innerHTML = `
-                <table class="leaderboard-table">
-                    <thead>
-                        <tr>
-                            <th>Rank</th>
-                            <th>Player</th>
-                            <th>Outcome</th>
-                            <th>Avg</th>
-                            <th>Econ / Env / Soc</th>
-                            <th>Budget</th>
-                        </tr>
-                    </thead>
-                    <tbody>${rowsHtml}</tbody>
-                </table>
-            `;
-        } catch (err) {
-            body.innerHTML = `<p style="color: #dc2626;">❌ Failed to load leaderboard. Make sure your Apps Script Web App is deployed with access set to "Anyone".</p>`;
-        }
     }
 
     // Initialize
@@ -638,9 +378,3 @@ html_content = """<!DOCTYPE html>
 
 </body>
 </html>
-"""
-
-with open("ecovalley_simulation-v2.html", "w", encoding="utf-8") as f:
-    f.write(html_content)
-
-print("Saved ecovalley_simulation-v2.html successfully.")

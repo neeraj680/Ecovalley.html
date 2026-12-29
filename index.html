@@ -214,39 +214,7 @@
     let env = 60;
     let soc = 60;
     let selectedPolicies = [];
-    const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbzZoaOgp4o3wvrYNRJSE8IC2gXydnOZota4zsVQSJjDLMZhrNPcKpdvpi0ZXLluhJLadQ/exec";
-
-// WRITE: Send data to Google Sheets
-async function saveRecord(record) {
-  const response = await fetch(SCRIPT_URL, {
-    method: "POST",
-    redirect: "follow",
-    headers: {
-      "Content-Type": "text/plain;charset=utf-8"
-    },
-    body: JSON.stringify(record)
-  });
-
-  const result = await response.json();
-  if (result.status !== "success") {
-    throw new Error(result.message || "Failed to save record");
-  }
-  return result;
-}
-
-// READ: Fetch all rows from Google Sheets
-async function loadRecords() {
-  const response = await fetch(SCRIPT_URL, {
-    method: "GET",
-    redirect: "follow"
-  });
-
-  const result = await response.json();
-  return result.data; // Array of row objects
-}
-
-// Example usage:
-// saveRecord({ name: "Aarav", email: "aarav@example.com", message: "Hello!" });
+   
 
     const policies = [
         { id: 1, name: "Build Coal Power Plant", cost: 20, econ: 15, env: -20, soc: 5, desc: "Cheap, reliable energy boosts industry, but heavy emissions degrade air quality." },
@@ -408,6 +376,115 @@ async function loadRecords() {
     // Initialize
     renderPolicies();
 </script>
+<script>
+    const SCRIPT_URL = "PASTE_YOUR_WEB_APP_URL_HERE";
 
+/**
+ * Sends a completed game run to your Google Sheet ("Results" tab).
+ * Uses text/plain to bypass browser CORS preflight checks.
+ */
+async function submitGameResult({
+  playerName,
+  isWin,
+  turnsSurvived,
+  econ,
+  env,
+  soc,
+  budget,
+  policyHistory
+}) {
+  const payload = {
+    playerName: (playerName || "").trim() || "Anonymous",
+    isWin: Boolean(isWin),
+    turnsSurvived: Number(turnsSurvived),
+    econ: Number(econ),
+    env: Number(env),
+    soc: Number(soc),
+    budget: Number(budget),
+    policyHistory: Array.isArray(policyHistory) ? policyHistory : []
+  };
+
+  try {
+    const response = await fetch(SCRIPT_URL, {
+      method: "POST",
+      redirect: "follow",
+      headers: {
+        "Content-Type": "text/plain;charset=utf-8"
+      },
+      body: JSON.stringify(payload)
+    });
+
+    const result = await response.json();
+    if (result.status !== "success") {
+      throw new Error(result.message || "Sheet write failed");
+    }
+    console.log("Score saved to Google Sheets.");
+    return result;
+  } catch (err) {
+    console.error("Error submitting score:", err);
+    throw err;
+  }
+}
+
+/**
+ * Fetches the Top 10 leaderboard array from doGet().
+ * Returns: [{ playerName, outcome, econ, env, soc, budget, avgScore }, ...]
+ */
+async function fetchLeaderboard() {
+  try {
+    const response = await fetch(SCRIPT_URL, {
+      method: "GET",
+      redirect: "follow"
+    });
+
+    if (!response.ok) {
+      throw new Error(`HTTP error ${response.status}`);
+    }
+
+    const topTen = await response.json();
+    return Array.isArray(topTen) ? topTen : [];
+  } catch (err) {
+    console.error("Error loading leaderboard:", err);
+    return [];
+  }
+}
+
+/**
+ * Optional helper: renders the Top 10 array into a <tbody> element by ID.
+ */
+async function renderLeaderboard(tbodyId = "leaderboard-body") {
+  const tbody = document.getElementById(tbodyId);
+  if (!tbody) return;
+
+  tbody.innerHTML = `<tr><td colspan="7">Loading leaderboard...</td></tr>`;
+  const rows = await fetchLeaderboard();
+
+  if (rows.length === 0) {
+    tbody.innerHTML = `<tr><td colspan="7">No runs recorded yet.</td></tr>`;
+    return;
+  }
+
+  tbody.innerHTML = rows
+    .map((r, i) => `
+      <tr>
+        <td>${i + 1}</td>
+        <td>${escapeHtml(r.playerName)}</td>
+        <td>${escapeHtml(r.outcome)}</td>
+        <td>${r.avgScore}%</td>
+        <td>${r.econ}% / ${r.env}% / ${r.soc}%</td>
+        <td>$${r.budget}M</td>
+      </tr>
+    `)
+    .join("");
+}
+
+function escapeHtml(str) {
+  return String(str)
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;");
+}
+</script>
 </body>
 </html>

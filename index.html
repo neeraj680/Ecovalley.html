@@ -85,6 +85,11 @@
             gap: 15px;
             margin-bottom: 20px;
         }
+        @media (max-width: 650px) {
+            .pillars, .policies-grid {
+                grid-template-columns: 1fr;
+            }
+        }
         .policy-card {
             border: 2px solid #cbd5e1;
             border-radius: 8px;
@@ -347,4 +352,224 @@
             card.className = `policy-card ${isSelected ? 'selected' : ''} ${(!canAfford && !isSelected) ? 'disabled' : ''}`;
             card.onclick = () => togglePolicy(p.id);
 
-            const costLabel = p.cost < 0 ?
+            const costLabel = p.cost < 0 ? `+$${Math.abs(p.cost)}M (Income)` : `-$${p.cost}M`;
+            card.innerHTML = `
+                <div class="policy-header">
+                    <span>${p.name}</span>
+                    <span style="color: ${p.cost < 0 ? '#16a34a' : '#dc2626'}">${costLabel}</span>
+                </div>
+                <div style="font-size: 0.9rem; color: #334155;">${p.desc}</div>
+                <div class="impacts">
+                    Econ: ${formatNum(p.econ)}% | Env: ${formatNum(p.env)}% | Social: ${formatNum(p.soc)}%
+                </div>
+            `;
+            container.appendChild(card);
+        });
+        document.getElementById("selection-count").innerText = `Selected: ${selectedPolicies.length} / 2 policies`;
+    }
+
+    function formatNum(n) { return n > 0 ? `+${n}` : n; }
+
+    function getSelectedCost() {
+        return selectedPolicies.reduce((sum, id) => {
+            const p = policies.find(item => item.id === id);
+            return sum + p.cost;
+        }, 0);
+    }
+
+    function togglePolicy(id) {
+        const policy = policies.find(p => p.id === id);
+        if (selectedPolicies.includes(id)) {
+            selectedPolicies = selectedPolicies.filter(item => item !== id);
+        } else {
+            if (selectedPolicies.length >= 2) return;
+            if (budget - getSelectedCost() < policy.cost && policy.cost > 0) return;
+            selectedPolicies.push(id);
+        }
+        renderPolicies();
+    }
+
+    function clamp(val) { return Math.max(0, Math.min(100, val)); }
+
+    function advanceTurn() {
+        let logMessages = [];
+
+        // Apply selected policies
+        selectedPolicies.forEach(id => {
+            const p = policies.find(item => item.id === id);
+            budget -= p.cost;
+            econ += p.econ;
+            env += p.env;
+            soc += p.soc;
+            policyHistory.push(`T${turn}: ${p.name}`);
+            logMessages.push(`Enacted <strong>${p.name}</strong>.`);
+        });
+
+        // Passive tax revenue based on economy
+        const taxIncome = Math.round(econ * 0.45);
+        budget += taxIncome;
+        logMessages.push(`Collected <strong>+$${taxIncome}M</strong> in 5-year tax revenue.`);
+
+        // Natural environmental decay if economy is too high without green balance
+        if (econ > 75 && env < 50) {
+            env -= 5;
+            logMessages.push(`<em>Warning:</em> Heavy industrial activity caused extra environmental strain (-5% Env).`);
+        }
+
+        // Trigger random event every turn after turn 1
+        if (turn > 1) {
+            const ev = randomEvents[Math.floor(Math.random() * randomEvents.length)];
+            econ += ev.econ;
+            env += ev.env;
+            soc += ev.soc;
+            if (ev.budget) budget += ev.budget;
+            logMessages.push(`<br><strong>Event — ${ev.name}:</strong> ${ev.text}`);
+        }
+
+        econ = clamp(econ);
+        env = clamp(env);
+        soc = clamp(soc);
+
+        updateUI();
+        document.getElementById("event-log").innerHTML = logMessages.join(" ");
+
+        // Check Loss Conditions
+        if (econ <= 0 || env <= 0 || soc <= 0) {
+            endGame(false, "One of your sustainability pillars collapsed to 0%! A thriving society requires balance across economy, environment, and social equity.");
+            return;
+        }
+
+        // Advance Turn or End Game
+        if (turn >= maxTurns) {
+            const won = econ >= 50 && env >= 50 && soc >= 50;
+            if (won) {
+                endGame(true, "Congratulations! You guided EcoValley through 50 years of growth while keeping all three pillars of sustainability above 50%.");
+            } else {
+                endGame(false, "You survived 50 years, but at least one pillar fell below the 50% sustainability threshold. True sustainability requires long-term balance.");
+            }
+            return;
+        }
+
+        turn++;
+        selectedPolicies = [];
+        updateUI();
+        renderPolicies();
+    }
+
+    function updateUI() {
+        const currentYear = 2025 + (turn - 1) * 5;
+        document.getElementById("year-display").innerText = `Year: ${currentYear} (Turn ${turn}/${maxTurns})`;
+        document.getElementById("budget-display").innerText = `Budget: $${budget}M`;
+
+        document.getElementById("econ-val").innerText = `${econ}%`;
+        document.getElementById("econ-bar").style.width = `${econ}%`;
+
+        document.getElementById("env-val").innerText = `${env}%`;
+        document.getElementById("env-bar").style.width = `${env}%`;
+
+        document.getElementById("soc-val").innerText = `${soc}%`;
+        document.getElementById("soc-bar").style.width = `${soc}%`;
+    }
+
+    function endGame(isWin, message) {
+        lastGameWon = isWin;
+        const modal = document.getElementById("end-modal");
+        const title = document.getElementById("end-title");
+        title.innerText = isWin ? "🏆 Sustainable Victory!" : "⚠️ Sustainability Collapse";
+        title.style.color = isWin ? "#16a34a" : "#dc2626";
+        document.getElementById("end-message").innerText = message;
+        document.getElementById("final-stats").innerText = `Final Scores — Economy: ${econ}% | Environment: ${env}% | Social Equity: ${soc}% | Budget: $${budget}M`;
+        document.getElementById("submit-score-btn").disabled = false;
+        document.getElementById("submit-status").innerText = "";
+        modal.style.display = "flex";
+    }
+
+    async function handleScoreSubmit() {
+        const btn = document.getElementById("submit-score-btn");
+        const status = document.getElementById("submit-status");
+        const playerName = document.getElementById("player-name-input").value.trim() || "Anonymous";
+
+        btn.disabled = true;
+        status.innerText = "Saving score...";
+        status.style.color = "#475569";
+
+        const payload = {
+            playerName: playerName,
+            isWin: lastGameWon,
+            turnsSurvived: turn,
+            econ: econ,
+            env: env,
+            soc: soc,
+            budget: budget,
+            policyHistory: policyHistory
+        };
+
+        try {
+            const response = await fetch(SCRIPT_URL, {
+                method: "POST",
+                headers: { "Content-Type": "text/plain;charset=utf-8" },
+                body: JSON.stringify(payload)
+            });
+            const result = await response.json();
+            if (result.status === "success") {
+                status.innerText = "✅ Score saved to leaderboard!";
+                status.style.color = "#16a34a";
+            } else {
+                throw new Error(result.message || "Unknown error");
+            }
+        } catch (err) {
+            status.innerText = "❌ Could not save score. Check your Apps Script deployment and try again.";
+            status.style.color = "#dc2626";
+            btn.disabled = false;
+        }
+    }
+
+    function escapeHtml(text) {
+        const div = document.createElement("div");
+        div.textContent = text;
+        return div.innerHTML;
+    }
+
+    function openLeaderboard() {
+        document.getElementById("leaderboard-modal").style.display = "flex";
+        renderLeaderboard();
+    }
+
+    function closeLeaderboard() {
+        document.getElementById("leaderboard-modal").style.display = "none";
+    }
+
+    async function renderLeaderboard() {
+        const tbody = document.getElementById("leaderboard-body");
+        tbody.innerHTML = `<tr><td colspan="6">Loading top scores...</td></tr>`;
+
+        try {
+            const response = await fetch(SCRIPT_URL);
+            const records = await response.json();
+
+            if (!Array.isArray(records) || records.length === 0) {
+                tbody.innerHTML = `<tr><td colspan="6">No scores recorded yet. Finish a simulation to claim #1!</td></tr>`;
+                return;
+            }
+
+            tbody.innerHTML = records.map((r, idx) => `
+                <tr>
+                    <td><strong>#${idx + 1}</strong></td>
+                    <td>${escapeHtml(String(r.playerName || "Anonymous"))}</td>
+                    <td style="color: ${r.outcome === 'Victory' ? '#16a34a' : '#dc2626'}; font-weight: bold;">${escapeHtml(String(r.outcome))}</td>
+                    <td><strong>${r.avgScore}%</strong></td>
+                    <td>${r.econ}% / ${r.env}% / ${r.soc}%</td>
+                    <td>$${r.budget}M</td>
+                </tr>
+            `).join("");
+        } catch (err) {
+            tbody.innerHTML = `<tr><td colspan="6" style="color: #dc2626;">❌ Failed to load leaderboard. Make sure your Apps Script Web App access is set to "Anyone".</td></tr>`;
+        }
+    }
+
+    // Initialize
+    renderPolicies();
+</script>
+
+</body>
+</html>

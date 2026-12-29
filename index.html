@@ -214,6 +214,39 @@
     let env = 60;
     let soc = 60;
     let selectedPolicies = [];
+    const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbzZoaOgp4o3wvrYNRJSE8IC2gXydnOZota4zsVQSJjDLMZhrNPcKpdvpi0ZXLluhJLadQ/exec";
+
+// WRITE: Send data to Google Sheets
+async function saveRecord(record) {
+  const response = await fetch(SCRIPT_URL, {
+    method: "POST",
+    redirect: "follow",
+    headers: {
+      "Content-Type": "text/plain;charset=utf-8"
+    },
+    body: JSON.stringify(record)
+  });
+
+  const result = await response.json();
+  if (result.status !== "success") {
+    throw new Error(result.message || "Failed to save record");
+  }
+  return result;
+}
+
+// READ: Fetch all rows from Google Sheets
+async function loadRecords() {
+  const response = await fetch(SCRIPT_URL, {
+    method: "GET",
+    redirect: "follow"
+  });
+
+  const result = await response.json();
+  return result.data; // Array of row objects
+}
+
+// Example usage:
+// saveRecord({ name: "Aarav", email: "aarav@example.com", message: "Hello!" });
 
     const policies = [
         { id: 1, name: "Build Coal Power Plant", cost: 20, econ: 15, env: -20, soc: 5, desc: "Cheap, reliable energy boosts industry, but heavy emissions degrade air quality." },

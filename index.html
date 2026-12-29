@@ -306,6 +306,8 @@
 </div>
 
 <script>
+    const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbwDzYXWshaGTuB0PGLxFbjJeWF1PkXDnCVrqjDz6vvyKBTWzM4Qllj5GZzYcj9HbXjl6A/exec";
+
     let turn = 1;
     const maxTurns = 10;
     let budget = 100;
@@ -345,17 +347,4 @@
             card.className = `policy-card ${isSelected ? 'selected' : ''} ${(!canAfford && !isSelected) ? 'disabled' : ''}`;
             card.onclick = () => togglePolicy(p.id);
 
-            const costLabel = p.cost < 0 ? `+$${Math.abs(p.cost)}M (Income)` : `-$${p.cost}M`;
-            card.innerHTML = `
-                <div class="policy-header">
-                    <span>${p.name}</span>
-                    <span style="color: ${p.cost < 0 ? '#16a34a' : '#dc2626'}">${costLabel}</span>
-                </div>
-                <div style="font-size: 0.9rem; color: #334155;">${p.desc}</div>
-                <div class="impacts">
-                    Econ: ${formatNum(p.econ)}% | Env: ${formatNum(p.env)}\% \vert{} Social:${formatNum(p.soc)}%
-                </div>
-            `;
-            container.appendChild(card);
-        });
-        document.getElementById("selection-count").innerText = `Selected: ${selectedPolicies
+            const costLabel = p.cost < 0 ?
